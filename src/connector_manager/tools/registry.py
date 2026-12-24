@@ -398,12 +398,28 @@ def _configured_base(provider: dict[str, Any]) -> str | None:
     return None
 
 
-def _mcp_tools(connector_id: str, label: str, override: str | None) -> dict[str, Tool]:
+def _is_mcp(provider: dict[str, Any]) -> bool:
+    """Whether this connector's address is an MCP server, however it authenticates.
+
+    Most are ``MCP_*`` auth modes, but a server can equally sit behind an API key
+    or a vendor's ordinary OAuth (Google's do); those carry the ``mcp`` category.
+    """
+    if str(provider.get("auth_mode") or "").startswith("MCP_"):
+        return True
+    return "mcp" in (provider.get("categories") or [])
+
+
+def _mcp_tools(
+    connector_id: str, label: str, override: str | None, path: str = "/"
+) -> dict[str, Tool]:
     """The two calls every MCP server answers, per the Model Context Protocol.
 
     MCP is a specified JSON-RPC protocol, so ``tools/list`` and ``tools/call``
     are defined for any server that speaks it -- unlike a REST provider's
     endpoints, these do not have to be discovered or guessed.
+
+    ``path`` is where the server listens under the base url. It is ``/`` when the
+    base url already is the endpoint, and ``proxy.mcp_path`` otherwise.
     """
     def rpc(name: str, title: str, description: str, body: Any, inputs: list[ToolParameter], destructive: bool) -> Tool:
         return Tool(
@@ -415,7 +431,7 @@ def _mcp_tools(connector_id: str, label: str, override: str | None) -> dict[str,
             destructive=destructive,
             request=ToolRequest(
                 method="POST",
-                path="/",
+                path=path,
                 headers={"Accept": "application/json, text/event-stream"},
                 body=body,
                 base_url_override=override,
@@ -597,8 +613,9 @@ def baseline_pack(connector_id: str, display_name: str, provider: dict[str, Any]
     override = None if has_base else _configured_base(provider)
     absolute = not has_base and override is None
 
-    if str(provider.get("auth_mode") or "").startswith("MCP_"):
-        tools.update(_mcp_tools(connector_id, label, override))
+    if _is_mcp(provider):
+        mcp_path = str((provider.get("proxy") or {}).get("mcp_path") or "/")
+        tools.update(_mcp_tools(connector_id, label, override, mcp_path))
 
     for name, method, verb in RAW_TOOLS:
         tool = _raw_request_tool(connector_id, label, name, method, verb, absolute=absolute)

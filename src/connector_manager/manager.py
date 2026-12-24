@@ -38,6 +38,7 @@ from .tools import (
     baseline_pack,
     build_report,
 )
+from .tools.mcp import mcp_flow
 from .validation import validate as validate_inputs
 from .verification import CredentialVerifier, VerificationResult
 
@@ -696,7 +697,7 @@ class ConnectorManager(BaseConnectorManager):
         if auto_refresh:
             connection = self.ensure_fresh(connection)
             request = self._tool_executor(connection, name).build(arguments)
-        return executor.parse(self.http.send(request))
+        return executor.parse(self.runner.run(mcp_flow(request)))
 
     def close(self) -> None:
         self.http.close()
@@ -858,7 +859,7 @@ class AsyncConnectorManager(BaseConnectorManager):
         if auto_refresh:
             connection = await self.ensure_fresh(connection)
             request = self._tool_executor(connection, name).build(arguments)
-        return executor.parse(await self.http.send(request))
+        return executor.parse(await self.runner.run(mcp_flow(request)))
 
     async def aclose(self) -> None:
         await self.http.aclose()

@@ -119,10 +119,10 @@ Filters: `search`, `category`, `auth_mode`, `supported_only`,
 
 ### Pagination
 
-2,174 connectors is too many to hand a UI at once. Ask for a page by number or
+3,090 connectors is too many to hand a UI at once. Ask for a page by number or
 by raw `offset` and you get a `ConnectorPage` carrying the items **and** the
 numbers a picker needs — including `total`, counted before paging, so rendering
-"showing 21-40 of 2,174" never costs a second call.
+"showing 21-40 of 3,090" never costs a second call.
 
 ```python
 page = manager.paginate_connectors(page=2, page_size=20, category="crm")
@@ -241,16 +241,16 @@ Examples elsewhere in this document use the sync manager; add `await` for async.
 
 | Auth mode | Connectors | Support |
 | --- | --- | --- |
-| `API_KEY` | 921 | Full — connect and verify |
-| `OAUTH2_CC` | 129 | Full — client-credentials exchange, including basic, custom and `private_key_jwt`, plus refresh |
-| `BASIC` | 112 | Full — connect and verify |
-| `TWO_STEP` | 63 | Full — token exchange, chained `additional_steps`, cookie and header extraction, refresh |
+| `API_KEY` | 1010 | Full — connect and verify |
+| `OAUTH2_CC` | 269 | Full — client-credentials exchange, including basic, custom and `private_key_jwt`, plus refresh |
+| `BASIC` | 347 | Full — connect and verify |
+| `TWO_STEP` | 178 | Full — token exchange, chained `additional_steps`, cookie and header extraction, refresh |
 | `JWT` | 4 | Full — signed locally with HMAC, RSA or EC |
-| `NONE`, `INSTALL_PLUGIN` | 3 | Full |
+| `NONE`, `INSTALL_PLUGIN` | 90 | Full |
 | `SIGNATURE` | 1 | Full — WS-Security UsernameToken |
 | `TBA` | 1 | Full — OAuth 1.0a HMAC-SHA256 request signing |
-| `OAUTH2` | 364 | Import tokens from your own OAuth layer; the refresh-token grant runs here |
-| `MCP_OAUTH2`, `MCP_OAUTH2_GENERIC`, `OAUTH1`, `APP`, `CUSTOM` | 32 | Import tokens; request signing works once imported |
+| `OAUTH2` | 454 | Import tokens from your own OAuth layer; the refresh-token grant runs here |
+| `MCP_OAUTH2`, `MCP_OAUTH2_GENERIC`, `OAUTH1`, `APP`, `CUSTOM` | 733 | Import tokens; request signing works once imported |
 | `BILL`, `AWS_SIGV4` | 3 | Not implemented — raises `UnsupportedAuthModeError` |
 
 **1,239 connectors connect end to end from user-supplied values alone.** The

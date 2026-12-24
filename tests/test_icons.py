@@ -17,9 +17,9 @@ import xml.etree.ElementTree as ET
 
 from connector_manager.registry import ICONS_DIR
 
-#: Headroom over the 2.9 MB the set currently occupies. Generous enough that
-#: adding icons is never a fight, tight enough that one raw export trips it.
-TOTAL_BUDGET_MB = 4.5
+#: Headroom over the 5.7 MB that 3,090 icons occupy, about 1.8 KB each. Generous
+#: enough that adding icons is never a fight; the limits below catch a raw export.
+TOTAL_BUDGET_MB = 7.0
 #: A single icon past this is almost certainly an unoptimised export rather
 #: than a genuinely intricate logo -- the largest real one is about 56 KB.
 PER_ICON_BUDGET_KB = 90

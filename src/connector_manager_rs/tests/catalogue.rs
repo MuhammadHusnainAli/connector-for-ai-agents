@@ -261,6 +261,22 @@ fn reply(status: u16, body: Value) -> HttpResponse {
 }
 
 #[test]
+fn an_mcp_event_stream_answer_is_parsed() {
+    let stream = |messages: &[&str]| HttpResponse {
+        status: 200,
+        headers: [("content-type".to_string(), "text/event-stream".to_string())].into(),
+        text: messages.iter().map(|m| format!("event: message\r\ndata: {m}\r\n\r\n")).collect(),
+        url: "https://x.test".into(),
+    };
+    let answer = stream(&[
+        r#"{"jsonrpc":"2.0","method":"notifications/progress","params":{}}"#,
+        r#"{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"search"}]}}"#,
+    ]);
+    assert_eq!(answer.body()["result"]["tools"][0]["name"], "search");
+    assert!(stream(&[r#"{"delta":"hello"}"#]).json().is_none());
+}
+
+#[test]
 fn api_key_connect_verifies_against_the_declared_endpoint() {
     let script = Arc::new(Script { sent: Mutex::new(Vec::new()), reply: Box::new(|_| reply(200, json!({"user": "me"}))) });
     let m = ConnectorManager::with_transport(base(), Box::new(Shared(script.clone())));
@@ -358,4 +374,33 @@ async fn async_manager_matches_blocking() {
     assert_eq!(one.credentials, two.credentials);
     assert_eq!(one.verified, two.verified);
     assert_eq!(a.sent.lock().unwrap()[0].url, b.sent.lock().unwrap()[0].url);
+}
+
+#[test]
+fn an_mcp_session_is_opened_only_when_the_server_requires_one() {
+    let method = |r: &Request| r.json_body.as_ref().unwrap()["method"].as_str().unwrap().to_string();
+    let run = |stateful: bool| {
+        let script = Arc::new(Script {
+            sent: Mutex::new(Vec::new()),
+            reply: Box::new(move |r| match r.json_body.as_ref().unwrap()["method"].as_str().unwrap() {
+                "initialize" => {
+                    let mut opened = reply(200, json!({"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-03-26"}}));
+                    opened.headers.insert("mcp-session-id".into(), "s1".into());
+                    opened
+                }
+                _ if stateful && !r.headers.contains_key("mcp-session-id") => reply(400, json!("Missing session ID")),
+                _ => reply(200, json!({"jsonrpc": "2.0", "id": 1, "result": {"tools": []}})),
+            }),
+        });
+        let manager = ConnectorManager::with_transport(base(), Box::new(Shared(script.clone())));
+        let mut connection = manager.connect("astro-mcp", ConnectOptions::new().verify(false)).unwrap();
+        let result = manager.call_tool(&mut connection, "list_server_tools", json!({})).unwrap();
+        assert!(result.ok);
+        script.sent.lock().unwrap().split_off(0)
+    };
+    assert_eq!(run(false).iter().map(method).collect::<Vec<_>>(), ["tools/list"]);
+    let sent = run(true);
+    assert_eq!(sent.iter().map(method).collect::<Vec<_>>(), ["tools/list", "initialize", "notifications/initialized", "tools/list"]);
+    assert_eq!(sent[3].headers["mcp-session-id"], "s1");
+    assert_eq!(sent[3].headers["mcp-protocol-version"], "2025-03-26");
 }

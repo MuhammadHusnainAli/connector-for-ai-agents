@@ -21,7 +21,7 @@ use crate::proxy::{Call, RequestBuilder};
 use crate::registry::{ConnectorFilter, ConnectorRegistry};
 use crate::tools::{
     ScopeDiscovery, SpecFormat, Tool, ToolAvailability, ToolExecutor, ToolPack, ToolRegistry, ToolReport, ToolResult, baseline_pack,
-    build_report, discover_scopes,
+    build_report, discover_scopes, mcp,
 };
 use crate::validation::{Validated, validate};
 use crate::verification::{VerificationResult, verify};
@@ -468,7 +468,7 @@ impl BaseConnectorManager {
             self.ensure_fresh_with(transport, connection, 60).await?;
         }
         let executor = self.executor(connection, name)?;
-        let response = transport.send(executor.build(&arguments)?).await?;
+        let response = mcp::send(transport, executor.build(&arguments)?).await?;
         Ok(executor.parse(&response))
     }
 }
