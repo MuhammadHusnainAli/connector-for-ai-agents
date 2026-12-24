@@ -1,6 +1,7 @@
 //! The tool layer: what each connector can do, and which of it a credential may do.
 
 pub mod executor;
+pub(crate) mod mcp;
 pub mod models;
 pub mod permissions;
 pub mod registry;

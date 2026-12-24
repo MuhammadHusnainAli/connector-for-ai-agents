@@ -6,6 +6,53 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-24
+
+### Added
+
+- **86 connectors for vendors' own hosted MCP servers, taking the catalogue
+  from 2,174 to 2,260.** Among them Meta Ads, Instagram, Threads, Upwork,
+  Apollo.io, Google Ads, Google Analytics, TikTok Ads, Snapchat Ads, Microsoft
+  Advertising, Amazon Ads, X, Reddit Ads, Gmail, Drive, Docs, Sheets, Slides,
+  GitHub, Atlassian, Stripe, PayPal, Intercom, Zendesk, Figma, Salesforce,
+  Airtable and Datadog (one host per region). OAuth endpoints, resource and
+  default scopes come from each server's own published metadata; the scopes for
+  Gmail, Drive, Docs, Sheets and Slides come from Google's setup guide. The
+  servers were confirmed to answer; no sign-in was tested.
+- **830 more MCP connectors, taking the catalogue from 2,260 to 3,090**: 83 of
+  Google's own servers (BigQuery, Cloud Run, Maps, Tasks, Chat, Search Console
+  and the rest of Google Cloud), nine Microsoft 365 servers, Azure DevOps, Power
+  BI, the Cloudflare set, and the servers of products such as GitLab, Okta,
+  Vimeo, Webex, Deel, Brex, Ramp, Plaid, Postman, New Relic and Semgrep. The
+  ones on the customer's own host take it as a connection field: Snowflake,
+  Databricks (four servers), ServiceNow, Shopify Storefront, Okta, Domo,
+  Freshdesk, Freshservice, Twenty, 15Five, Scalr and Absorb LMS. 86 of the 87
+  servers that need no sign-in were seen listing their tools; no sign-in was
+  tested on the others.
+- **MCP sessions.** `list_server_tools` and `call_server_tool` now work with
+  servers that require one: when a server refuses the bare call for want of a
+  session, the package initializes one and repeats the call.
+- **`proxy.mcp_path`**, the path an MCP server listens on when `base_url` is
+  only its origin.
+
+### Changed
+
+- **Every connector in the `mcp` category gets `list_server_tools` and
+  `call_server_tool`**, not only those with an `MCP_*` auth mode. That adds them
+  to servers behind an API key or a vendor's ordinary OAuth, such as Render,
+  Supabase and Google's.
+- **An MCP answer sent as an event stream is parsed** into its JSON-RPC
+  response instead of being returned as text. Other event streams are untouched.
+
+### Fixed
+
+- **`list_server_tools` and `call_server_tool` missed the server** on Canva,
+  Circleback, Digits, DualEntry, Granola, Linear, Notion, Robinhood, Slack,
+  Supabase (OAuth), Superhuman and WordPress, posting to the origin rather than
+  the MCP endpoint. Their `base_url` is unchanged.
+- **`google-calendar-mcp`** pointed at an address that returns 404; it now uses
+  the documented `/mcp/v1`.
+
 ## [0.3.0] — 2026-11-12
 
 ### Added
@@ -1193,6 +1240,7 @@ particular credential is allowed to do.
   `TBA` and `OAUTH1`, request proxying with interpolation, pagination and retry
   metadata, and a `connectors` CLI.
 
+[0.3.2]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.3.0...v0.3.2
 [0.3.0]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.2.6...v0.3.0
 [0.2.6]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.2.4...v0.2.5

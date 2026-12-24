@@ -380,7 +380,17 @@ fn param(name: &str, ptype: &str, title: &str, description: String, required: bo
     ToolParameter { name: name.into(), param_type: ptype.into(), title: title.into(), description, required, ..Default::default() }
 }
 
-fn mcp_tools(connector_id: &str, label: &str, override_url: Option<&str>) -> Vec<Tool> {
+/// Whether this connector's address is an MCP server, however it authenticates.
+/// Most are `MCP_*` auth modes; one behind an API key or a vendor's ordinary
+/// OAuth carries the `mcp` category instead.
+fn is_mcp(provider: &Map<String, Value>) -> bool {
+    provider.get("auth_mode").and_then(Value::as_str).is_some_and(|m| m.starts_with("MCP_"))
+        || provider.get("categories").and_then(Value::as_array).is_some_and(|c| c.iter().any(|v| v == "mcp"))
+}
+
+/// `path` is where the server listens under the base url: `/` when the base url
+/// already is the endpoint, `proxy.mcp_path` otherwise.
+fn mcp_tools(connector_id: &str, label: &str, override_url: Option<&str>, path: &str) -> Vec<Tool> {
     let rpc = |name: &str, title: &str, description: String, body: Value, input: Vec<ToolParameter>, destructive: bool| {
         let mut headers = Map::new();
         headers.insert("Accept".into(), Value::String("application/json, text/event-stream".into()));
@@ -393,7 +403,7 @@ fn mcp_tools(connector_id: &str, label: &str, override_url: Option<&str>) -> Vec
             destructive,
             request: ToolRequest {
                 method: "POST".into(),
-                path: "/".into(),
+                path: path.into(),
                 headers,
                 body: Some(body),
                 base_url_override: override_url.map(str::to_string),
@@ -544,8 +554,9 @@ pub fn baseline_pack(connector_id: &str, display_name: &str, provider: &Map<Stri
     let override_url = if has_base { None } else { configured_base(provider) };
     let absolute = !has_base && override_url.is_none();
 
-    if provider.get("auth_mode").and_then(Value::as_str).is_some_and(|m| m.starts_with("MCP_")) {
-        out.extend(mcp_tools(connector_id, &label, override_url.as_deref()));
+    if is_mcp(provider) {
+        let path = proxy.and_then(|p| p.get("mcp_path")).and_then(Value::as_str).filter(|p| !p.is_empty()).unwrap_or("/");
+        out.extend(mcp_tools(connector_id, &label, override_url.as_deref(), path));
     }
     for (name, method, verb) in RAW_TOOLS {
         let mut tool = raw_request_tool(connector_id, &label, name, method, verb, absolute);

@@ -113,8 +113,27 @@ impl HttpResponse {
     }
 
     /// Parsed JSON body, or `None` when the body is not JSON.
+    ///
+    /// An MCP server may answer a POST with an event stream instead of a plain
+    /// JSON body; the JSON-RPC response inside it is returned the same way.
     pub fn json(&self) -> Option<Value> {
-        if self.text.is_empty() { None } else { serde_json::from_str(&self.text).ok() }
+        if self.text.is_empty() { None } else { serde_json::from_str(&self.text).ok().or_else(|| self.json_rpc_event()) }
+    }
+
+    /// The JSON-RPC response in an event-stream body, if there is one. Progress
+    /// notifications can come first, so this looks for the message carrying a
+    /// `result` or an `error`. Any other stream stays text.
+    fn json_rpc_event(&self) -> Option<Value> {
+        if !self.headers.get("content-type").is_some_and(|t| t.starts_with("text/event-stream")) {
+            return None;
+        }
+        self.text.replace("\r\n", "\n").split("\n\n").find_map(|event| {
+            let data: Vec<&str> =
+                event.split('\n').filter_map(|l| l.strip_prefix("data:")).map(|l| l.strip_prefix(' ').unwrap_or(l)).collect();
+            let message: Value = serde_json::from_str(&data.join("\n")).ok()?;
+            let answers = message.get("jsonrpc").is_some() && (message.get("result").is_some() || message.get("error").is_some());
+            answers.then_some(message)
+        })
     }
 
     /// JSON when possible, raw text otherwise.

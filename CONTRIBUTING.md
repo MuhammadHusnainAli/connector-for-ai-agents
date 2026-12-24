@@ -59,6 +59,9 @@ What a good entry needs:
   endpoint. Leave the block out rather than guess.
 - **A per-tenant url** where the API lives on the customer's own host, written as
   `https://${connectionConfig.domain}` with a matching `connection_config` field.
+- **For an MCP server**, the `mcp` category, whatever the auth mode: it is what
+  gives the connector `list_server_tools` and `call_server_tool`. Put the full
+  endpoint in `proxy.base_url`, or the path under it in `proxy.mcp_path`.
 - **An icon**: `src/data/icons/<connector-id>.svg`, a 62×62
   SVG matching the others. Use the vendor's own logo.
 - **Categories** drawn from the set already in use — run `connectors stats` to

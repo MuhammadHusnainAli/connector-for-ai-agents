@@ -120,7 +120,7 @@ let api_key_only = ConnectorFilter::default().auth_mode(AuthMode::ApiKey);
 ### Pagination
 
 A page carries its items and the numbers a picker needs, `total` included, so
-"showing 21-40 of 2,174" never costs a second call.
+"showing 21-40 of 3,090" never costs a second call.
 
 ```rust
 use connector_manager::{ConnectorFilter, ConnectorManager};

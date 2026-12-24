@@ -57,14 +57,38 @@ class HttpResponse:
         return 200 <= self.status < 300
 
     def json(self) -> Any:
-        """Parsed JSON body, or ``None`` when the body is not JSON."""
+        """Parsed JSON body, or ``None`` when the body is not JSON.
+
+        An MCP server may answer a POST with an event stream instead of a plain
+        JSON body; the JSON-RPC response inside it is returned the same way.
+        """
         if not self._parsed:
             self._parsed = True
             try:
                 self._json = json.loads(self.text) if self.text else None
             except ValueError:
-                self._json = None
+                self._json = self._json_rpc_event()
         return self._json
+
+    def _json_rpc_event(self) -> Any:
+        """The JSON-RPC response in an event-stream body, if there is one.
+
+        Progress notifications can come first, so this looks for the message
+        carrying a ``result`` or an ``error``. Any other stream stays text.
+        """
+        if not self.headers.get("content-type", "").startswith("text/event-stream"):
+            return None
+        for event in self.text.replace("\r\n", "\n").split("\n\n"):
+            data = "\n".join(
+                line[5:].removeprefix(" ") for line in event.split("\n") if line.startswith("data:")
+            )
+            try:
+                message = json.loads(data)
+            except ValueError:
+                continue
+            if isinstance(message, dict) and "jsonrpc" in message and ("result" in message or "error" in message):
+                return message
+        return None
 
     def body(self) -> Any:
         """JSON when possible, raw text otherwise."""
