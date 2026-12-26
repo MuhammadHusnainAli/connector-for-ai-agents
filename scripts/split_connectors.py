@@ -5,7 +5,8 @@ The catalogue started life as a single ``connectors.json``. At ~1,600 entries
 that file was 840 KB, which makes review diffs unreadable and edits
 collision-prone. This script shards it into ``data/connectors/<auth-mode>.json``
 and can re-run at any time to put entries back in the right file after an auth
-mode changes.
+mode changes. A mode whose file would pass ``MAX_FILE_BYTES`` is written as two,
+``<auth-mode>.a-l.json`` and ``<auth-mode>.m-z.json``.
 
     python scripts/split_connectors.py            # regroup in place
     python scripts/split_connectors.py --check    # CI: fail on drift
@@ -29,6 +30,10 @@ CONNECTORS_DIR = DATA_DIR / "connectors"
 
 #: Bucket for entries whose auth mode is absent or unrecognised.
 FALLBACK_MODE = "NONE"
+
+#: A mode's file is split in two past this. Kept under the 512 KB that
+#: tests/test_catalogue_layout.py allows, so the split happens first.
+MAX_FILE_BYTES = 480 * 1024
 
 def slug(mode: str) -> str:
     """``OAUTH2_CC`` -> ``oauth2-cc``, the file stem for that mode."""
@@ -101,12 +106,28 @@ def render(mode: str, bucket: dict[str, dict[str, Any]]) -> str:
     return json.dumps(bucket, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
 
 
+def files(buckets: dict[str, dict[str, dict[str, Any]]]) -> dict[str, dict[str, dict[str, Any]]]:
+    """``{file name: its connectors}``, splitting any mode too big for one file.
+
+    The cut is at a fixed letter rather than by size, so adding a connector
+    never moves its neighbours from one file to the other.
+    """
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for mode, bucket in buckets.items():
+        if len(render(mode, bucket).encode("utf-8")) <= MAX_FILE_BYTES:
+            out[f"{slug(mode)}.json"] = bucket
+            continue
+        out[f"{slug(mode)}.a-l.json"] = {k: v for k, v in bucket.items() if k[0].lower() < "m"}
+        out[f"{slug(mode)}.m-z.json"] = {k: v for k, v in bucket.items() if k[0].lower() >= "m"}
+    return out
+
+
 def write(buckets: dict[str, dict[str, dict[str, Any]]], dest: Path) -> list[Path]:
     dest.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    for mode, bucket in buckets.items():
-        path = dest / f"{slug(mode)}.json"
-        path.write_text(render(mode, bucket), encoding="utf-8")
+    for name, bucket in files(buckets).items():
+        path = dest / name
+        path.write_text(render(name, bucket), encoding="utf-8")
         written.append(path)
     # Drop files for modes that no longer have any connectors.
     for stale in sorted(dest.glob("*.json")):
@@ -118,7 +139,7 @@ def write(buckets: dict[str, dict[str, dict[str, Any]]], dest: Path) -> list[Pat
 def check(buckets: dict[str, dict[str, dict[str, Any]]], dest: Path) -> int:
     """Compare the grouping against what is on disk; report every difference."""
     problems: list[str] = []
-    expected = {dest / f"{slug(mode)}.json": render(mode, bucket) for mode, bucket in buckets.items()}
+    expected = {dest / name: render(name, bucket) for name, bucket in files(buckets).items()}
     on_disk = set(dest.glob("*.json"))
 
     for path in sorted(on_disk - set(expected)):
@@ -137,7 +158,7 @@ def check(buckets: dict[str, dict[str, dict[str, Any]]], dest: Path) -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"ok: {sum(len(b) for b in buckets.values())} connectors across {len(buckets)} files")
+    print(f"ok: {sum(len(b) for b in buckets.values())} connectors across {len(expected)} files")
     return 0
 
 
@@ -193,8 +214,9 @@ def main() -> int:
     written = write(buckets, args.dest)
     verify_roundtrip(entries, args.dest)
 
+    counts = {name: len(bucket) for name, bucket in files(buckets).items()}
     for path in written:
-        count = len(buckets[next(m for m in buckets if slug(m) == path.stem)])
+        count = counts[path.name]
         print(f"{display(path)}: {count} connectors, {path.stat().st_size / 1024:.0f} KB")
     print(f"total: {len(entries)} connectors across {len(written)} files")
 

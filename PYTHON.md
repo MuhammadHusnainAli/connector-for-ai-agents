@@ -119,10 +119,10 @@ Filters: `search`, `category`, `auth_mode`, `supported_only`,
 
 ### Pagination
 
-3,090 connectors is too many to hand a UI at once. Ask for a page by number or
+3,102 connectors is too many to hand a UI at once. Ask for a page by number or
 by raw `offset` and you get a `ConnectorPage` carrying the items **and** the
 numbers a picker needs — including `total`, counted before paging, so rendering
-"showing 21-40 of 3,090" never costs a second call.
+"showing 21-40 of 3,102" never costs a second call.
 
 ```python
 page = manager.paginate_connectors(page=2, page_size=20, category="crm")

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **12 more MCP connectors, taking the catalogue from 3,090 to 3,102**: Stack
+  Overflow, Recruit CRM, TapClicks (on the customer's own subdomain), Pabbly
+  Connect and its Integration Builder, LumiCage, Bocha, Resemble AI, DeepWiki,
+  TweetSave, Callejear Madrid and Prawnet. The last four need no sign-in and
+  were seen listing their tools; no sign-in or key was tested on the others.
+
+### Changed
+
+- **`mcp-oauth2.json` is now two files**, `mcp-oauth2.a-l.json` and
+  `mcp-oauth2.m-z.json`. `scripts/split_connectors.py` splits any auth mode that
+  outgrows one file; ids and lookups are unchanged.
+
 ## [0.3.2] — 2026-12-24
 
 ### Added

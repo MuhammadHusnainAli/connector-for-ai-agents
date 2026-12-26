@@ -19,7 +19,8 @@ network.
 
 Connectors live in `src/data/connectors/`, **one file per auth
 mode** — an `API_KEY` connector goes in `api-key.json`, an `OAUTH2` one in
-`oauth2.json`, and so on. Within a file, one key per connector, sorted
+`oauth2.json`, and so on. A mode too big for one file is split in two, such as
+`mcp-oauth2.a-l.json` and `mcp-oauth2.m-z.json`. Within a file, one key per connector, sorted
 alphabetically. A minimal API-key entry:
 
 ```json
