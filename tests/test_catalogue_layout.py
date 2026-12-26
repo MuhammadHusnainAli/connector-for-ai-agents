@@ -58,7 +58,8 @@ def test_ids_are_unique_across_shards(shards: dict[Path, dict]) -> None:
 
 def test_every_shard_holds_only_its_own_auth_mode(shards: dict[Path, dict], registry: ConnectorRegistry) -> None:
     for path, entries in shards.items():
-        expected = AuthMode.parse(path.stem.upper().replace("-", "_"))
+        # A mode too big for one file is split: mcp-oauth2.a-l.json, mcp-oauth2.m-z.json.
+        expected = AuthMode.parse(path.name.split(".")[0].upper().replace("-", "_"))
         for key in entries:
             # Compare against the resolved mode: aliases inherit their target's.
             assert registry.get(key).auth_mode is expected, f"{key} is in {path.name} but resolves to {registry.get(key).auth_mode.value}"

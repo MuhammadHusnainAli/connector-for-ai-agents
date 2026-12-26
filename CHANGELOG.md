@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] — 2026-12-27
+
+### Added
+
+- **12 more MCP connectors, taking the catalogue from 3,090 to 3,102**: Stack
+  Overflow, Recruit CRM, TapClicks (on the customer's own subdomain), Pabbly
+  Connect and its Integration Builder, LumiCage, Bocha, Resemble AI, DeepWiki,
+  TweetSave, Callejear Madrid and Prawnet. The last four need no sign-in and
+  were seen listing their tools; no sign-in or key was tested on the others.
+
+### Changed
+
+- **`mcp-oauth2.json` is now two files**, `mcp-oauth2.a-l.json` and
+  `mcp-oauth2.m-z.json`. `scripts/split_connectors.py` splits any auth mode that
+  outgrows one file; ids and lookups are unchanged.
+
 ## [0.3.2] — 2026-12-24
 
 ### Added
@@ -1240,6 +1256,7 @@ particular credential is allowed to do.
   `TBA` and `OAUTH1`, request proxying with interpolation, pagination and retry
   metadata, and a `connectors` CLI.
 
+[0.3.3]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.3.0...v0.3.2
 [0.3.0]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.2.6...v0.3.0
 [0.2.6]: https://github.com/MuhammadHusnainAli/connector-for-ai-agents/compare/v0.2.5...v0.2.6

@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 
 from connector_manager.registry import ICONS_DIR
 
-#: Headroom over the 5.7 MB that 3,090 icons occupy, about 1.8 KB each. Generous
+#: Headroom over the 5.7 MB that 3,102 icons occupy, about 1.8 KB each. Generous
 #: enough that adding icons is never a fight; the limits below catch a raw export.
 TOTAL_BUDGET_MB = 7.0
 #: A single icon past this is almost certainly an unoptimised export rather

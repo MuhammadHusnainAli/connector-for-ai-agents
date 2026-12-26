@@ -76,6 +76,19 @@ def test_mcp_connector_has_an_icon(connector_id: str) -> None:
             {"workspace_hostname": "dbc-1.cloud.databricks.com", "genie_agent_id": "g1"},
             "https://dbc-1.cloud.databricks.com/api/2.0/mcp/genie/g1",
         ),
+        ("tapclicks-mcp", {"access_token": "t"}, {"subdomain": "acme"}, "https://acme.tapclicks.com/server/api/mcp"),
+        ("recruitcrm-mcp", {"access_token": "t"}, {}, "https://agent.recruitcrm.io/mcp"),
+        ("stack-overflow-mcp", {"access_token": "t"}, {}, "https://mcp.stackoverflow.com"),
+        # Two servers on one host, told apart by path.
+        ("pabbly-connect-mcp", {"access_token": "t"}, {}, "https://connect.pabbly.com/backend/mcp"),
+        (
+            "pabbly-connect-integration-builder-mcp",
+            {"access_token": "t"},
+            {},
+            "https://connect.pabbly.com/backend/mcp/integration-builder",
+        ),
+        ("bocha-mcp", {"apiKey": "t"}, {}, "https://mcp.bochaai.com/mcp"),
+        ("resemble-ai-mcp", {"apiKey": "t"}, {}, "https://mcp.resemble.ai/mcp"),
     ],
 )
 def test_tools_list_reaches_the_server_endpoint(
